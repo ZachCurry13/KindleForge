@@ -407,5 +407,6 @@
       "stars": 0,
       "url": "https://raw.githubusercontent.com/michalkulik/kpm-koreader/main/manifest.json"
     }
-  ]
+  ],
+  "repositoriesStale": true
 }
