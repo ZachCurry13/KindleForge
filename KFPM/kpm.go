@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -39,8 +40,12 @@ func runBin(c Config, verbose bool, env []string, args ...string) (string, error
 	}
 	cmd.Stdout = w
 	cmd.Stderr = w
+	cmd.WaitDelay = 5 * time.Second // a background program left by an installer must not hold the run
 
 	err := cmd.Run()
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = nil // kpm itself succeeded
+	}
 	out := buf.String()
 	appendLog(c, fmt.Sprintf("$ kpm %s\n%s", strings.Join(args, " "), out))
 

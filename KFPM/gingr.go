@@ -12,8 +12,10 @@ package main
 
 import (
 	"crypto/sha1"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -23,7 +25,30 @@ import (
 )
 
 // httpClient fetches the mirror lists (swapped out in tests).
-var httpClient = &http.Client{Timeout: 20 * time.Second}
+var httpClient = &http.Client{Timeout: 20 * time.Second, CheckRedirect: httpsOnly}
+
+// httpsOnly refuses a redirect to anything but https, so the "https only" rule
+// for repositories and packages cannot be sidestepped by a redirect.
+func httpsOnly(req *http.Request, via []*http.Request) error {
+	if req.URL.Scheme != "https" {
+		return fmt.Errorf("refusing a redirect to %s", req.URL.Scheme)
+	}
+	if len(via) >= 10 {
+		return fmt.Errorf("stopped after 10 redirects")
+	}
+	return nil
+}
+
+// netDown is set when a request times out. The rest of that Refresh then uses
+// saved data instead of waiting out a 20 second timeout per request.
+var netDown bool
+
+func noteNetErr(err error) {
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		netDown = true
+	}
+}
 
 const defaultGingrListURL = "https://raw.githubusercontent.com/gingrspacecadet/kpm/refs/heads/main/packages.list"
 

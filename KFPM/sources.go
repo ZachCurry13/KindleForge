@@ -84,6 +84,20 @@ func readUserFile(c Config) ReposFile {
 	return rf
 }
 
+// userFileDamaged reports a repos.json that exists but cannot be read. Changing
+// the file then would overwrite the user's own repositories with an empty list.
+func userFileDamaged(c Config) error {
+	data, err := os.ReadFile(c.path("repos.json"))
+	if err != nil {
+		return nil
+	}
+	var rf ReposFile
+	if json.Unmarshal(data, &rf) != nil {
+		return fmt.Errorf("repos.json is damaged (not valid JSON), so nothing was changed; fix or rename it and try again")
+	}
+	return nil
+}
+
 func writeUserFile(c Config, rf ReposFile) error {
 	if rf.Repos == nil {
 		rf.Repos = []Repo{}
@@ -117,6 +131,9 @@ func removeString(list []string, s string) []string {
 
 // setSourceEnabled switches a known source on or off by editing the user file.
 func setSourceEnabled(c Config, id string, on bool) error {
+	if err := userFileDamaged(c); err != nil {
+		return err
+	}
 	rf := loadRepos(c, false)
 	var src *SourceInfo
 	for i := range rf.Directory {
@@ -159,6 +176,9 @@ func setSourceEnabled(c Config, id string, on bool) error {
 }
 
 func removeUserSource(c Config, id string) error {
+	if err := userFileDamaged(c); err != nil {
+		return err
+	}
 	user := readUserFile(c)
 	found := false
 	var keep []Repo
@@ -296,6 +316,9 @@ func writePreview(c Config, p SourcePreview) {
 
 // addUserSource validates and records a repository the user typed in.
 func addUserSource(c Config, raw string) (string, error) {
+	if err := userFileDamaged(c); err != nil {
+		return "", err
+	}
 	p := checkSource(c, raw)
 	writePreview(c, p)
 	if !p.OK {

@@ -287,24 +287,26 @@ func change(c Config, action, id, statusProp string, verbose bool) error {
 // and re-downloads the manifests; otherwise it only re-reads local state.
 func refreshCatalog(c Config, sync, verbose bool) error {
 	fixLaunchers(c)
+	netDown = false
 	rf := loadRepos(c, sync)
-	if sync && !isGingr(c) { // gingrspacecadet/kpm has no repo registry or index to update
+	online := sync && !netDown // one timeout means the network is down: use saved data for the rest
+	if online && !isGingr(c) { // gingrspacecadet/kpm has no repo registry or index to update
 		ensureRepos(c, rf.Repos, verbose)
 		if _, err := runKPM(c, verbose, "update"); err != nil {
 			logf("kpm update failed: %v", err)
 		}
 	}
-	cat := buildCatalog(c, rf, sync)
+	cat := buildCatalog(c, rf, online)
 	prevSynced, _ := previousSyncTimes(c)
 	if !sync {
 		keepSyncSources(c, &cat)
 	}
-	if sync {
+	if online {
 		flushPending(c, rf.RatingsURL) // send ratings made while offline
 	}
-	applyRatings(c, rf, loadRatingsFile(c, sync), &cat)
-	applyDetected(c, rf, sync, &cat)
-	applyZen(c, rf, sync, &cat)
+	applyRatings(c, rf, loadRatingsFile(c, online), &cat)
+	applyDetected(c, rf, online, &cat)
+	applyZen(c, rf, online, &cat)
 	applyWhere(c, &cat)
 	annotateSources(rf, &cat)
 	if strings.HasPrefix(rf.SuggestURL, "https://") {
@@ -336,7 +338,9 @@ func refreshCatalog(c Config, sync, verbose bool) error {
 	}
 	if sync {
 		// Also look for a newer KindleForge release; failure here is not fatal.
-		if info, err := checkUpdate(c); err != nil {
+		if !online {
+			// skip: the network is not answering
+		} else if info, err := checkUpdateIfStale(c); err != nil {
 			logf("update check failed: %v", err)
 		} else if info.Available {
 			fmt.Printf("[KFPM] KindleForge %s is available (installed: %s)\n", info.Latest, info.Current)

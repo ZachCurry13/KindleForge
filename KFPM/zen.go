@@ -206,6 +206,7 @@ func applyZen(c Config, rf ReposFile, online bool, cat *Catalog) {
 // ---- versions file + asset choice -------------------------------------------
 
 type zenAsset struct {
+	Tag    string `json:"-"` // release the file came from (set by chooseZenAsset)
 	Name   string `json:"name"`
 	URL    string `json:"url"`
 	Size   int64  `json:"size"`
@@ -265,11 +266,13 @@ func chooseZenAsset(c Config, s ZenSource) (zenAsset, error) {
 			if r.Assets[i].Name != s.Pkg.SourceAsset {
 				continue
 			}
+			a := r.Assets[i]
+			a.Tag = r.Tag
 			if strings.TrimPrefix(r.Tag, "v") == want {
-				return r.Assets[i], nil
+				return a, nil
 			}
 			if fallback == nil {
-				fallback = &r.Assets[i]
+				fallback = &a
 			}
 		}
 	}
@@ -382,6 +385,17 @@ func extractKoPlugin(zipPath, dest string) (string, error) {
 
 // ---- install / update / uninstall -------------------------------------------
 
+// zenInstalledVersion is the version to record: the release actually installed
+// when it differs from the manifest's (the version list can be ahead of or
+// behind it) and its tag reads as a version; otherwise the manifest's.
+func zenInstalledVersion(manifest, tag string) string {
+	m, t := strings.TrimPrefix(manifest, "v"), strings.TrimPrefix(tag, "v")
+	if t != "" && len(t) > 0 && t[0] >= '0' && t[0] <= '9' {
+		return t
+	}
+	return m
+}
+
 func zenInstall(c Config, rf ReposFile, id string, verbose bool) error {
 	srcs, _ := zenSources(c, rf, false)
 	s, ok := srcs[id]
@@ -452,7 +466,7 @@ func zenInstall(c Config, rf ReposFile, id string, verbose bool) error {
 	}
 	_ = os.RemoveAll(oldDir)
 
-	rec[id] = KpkgRecord{Version: strings.TrimPrefix(s.Pkg.Version, "v"), Repo: s.Repo.ID, Kind: "zen", Module: module,
+	rec[id] = KpkgRecord{Version: zenInstalledVersion(s.Pkg.Version, asset.Tag), Repo: s.Repo.ID, Kind: "zen", Module: module,
 		At: time.Now().UTC().Format(time.RFC3339)}
 	appendLog(c, "installed "+module+".koplugin; restart KOReader to load it")
 	return saveKpkgInstalled(c, rec)

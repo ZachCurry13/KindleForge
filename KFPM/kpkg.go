@@ -148,9 +148,9 @@ func resolveArtifactURL(manifestURL, rel string) (string, error) {
 }
 
 func kpkgDownload(c Config, rawURL, dest, wantSHA string) error {
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client := &http.Client{Timeout: 10 * time.Minute, CheckRedirect: httpsOnly}
 	if httpClient != nil && httpClient.Transport != nil { // tests swap in a client that trusts the fake server
-		client = &http.Client{Timeout: 10 * time.Minute, Transport: httpClient.Transport}
+		client = &http.Client{Timeout: 10 * time.Minute, Transport: httpClient.Transport, CheckRedirect: httpsOnly}
 	}
 	req, _ := http.NewRequest("GET", rawURL, nil)
 	req.Header.Set("User-Agent", "KindleForge-KFPM")

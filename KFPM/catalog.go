@@ -143,7 +143,7 @@ func loadManifest(c Config, r Repo, online bool) (Manifest, string) {
 	if online {
 		resp, err := httpClient.Get(r.URL)
 		if err == nil {
-			data, rerr := io.ReadAll(resp.Body)
+			data, rerr := io.ReadAll(io.LimitReader(resp.Body, 8<<20)) // a repository must not be able to exhaust memory
 			resp.Body.Close()
 			if rerr == nil && resp.StatusCode == http.StatusOK {
 				if m, perr := parseManifest(data); perr == nil {
@@ -158,6 +158,7 @@ func loadManifest(c Config, r Repo, online bool) (Manifest, string) {
 			}
 		} else {
 			logf("%s: fetch failed: %v", r.ID, err)
+			noteNetErr(err)
 		}
 	}
 	if data, err := os.ReadFile(cp); err == nil {
@@ -295,12 +296,31 @@ func writeCatalog(c Config, cat Catalog) error {
 	return writeAtomic(c.path("catalog.json"), data)
 }
 
+// writeAtomic writes through a private temp file, so two KFPM runs writing the
+// same file cannot share (and corrupt) one temp file.
 func writeAtomic(path string, data []byte) error {
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	f, err := os.CreateTemp(filepath.Dir(path), ".kf-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	tmp := f.Name()
+	_, werr := f.Write(data)
+	cerr := f.Close()
+	if werr == nil && cerr == nil {
+		werr = os.Chmod(tmp, 0o644)
+	}
+	if werr != nil || cerr != nil {
+		_ = os.Remove(tmp)
+		if werr != nil {
+			return werr
+		}
+		return cerr
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 func printCatalog(cat Catalog) {

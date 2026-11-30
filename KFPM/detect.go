@@ -173,11 +173,15 @@ func loadLatest(c Config, entries []DetectEntry, online bool) map[string]string 
 			if !validDetect(e) || e.LatestGitHub == "" {
 				continue
 			}
+			if t, err := time.Parse(time.RFC3339, cache[e.ID].At); err == nil && time.Since(t) < time.Hour && cache[e.ID].Tag != "" {
+				continue // asked within the last hour
+			}
 			req, _ := http.NewRequest("GET", "https://api.github.com/repos/"+e.LatestGitHub+"/releases/latest", nil)
 			req.Header.Set("Accept", "application/vnd.github+json")
 			req.Header.Set("User-Agent", "KindleForge-KFPM")
 			resp, err := httpClient.Do(req)
 			if err != nil {
+				noteNetErr(err)
 				continue
 			}
 			data, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))

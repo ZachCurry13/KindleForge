@@ -141,7 +141,7 @@ type candidate struct {
 // a KindleForge zip with a SHA-256 digest. Pre-releases are included.
 func latestRelease(c Config) (candidate, error) {
 	var best candidate
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: httpsOnly}
 	req, _ := http.NewRequest("GET", c.ReleasesURL, nil)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "KindleForge-KFPM")
@@ -221,6 +221,21 @@ func isNewer(latest, current string) bool {
 	return l.cmp(cur) > 0
 }
 
+// checkUpdateIfStale is checkUpdate for Refresh: GitHub allows only 60 anonymous
+// requests an hour per address, so a check made in the last 15 minutes is reused.
+// The explicit "Check for update" (-c) always asks.
+func checkUpdateIfStale(c Config) (UpdateInfo, error) {
+	var old UpdateInfo
+	if data, err := os.ReadFile(c.path("update.json")); err == nil && json.Unmarshal(data, &old) == nil {
+		if t, err := time.Parse(time.RFC3339, old.CheckedAt); err == nil && time.Since(t) < 15*time.Minute &&
+			old.Latest != "" && old.Current == readAppVersion(c) {
+			old.Available = isNewer(old.Latest, old.Current)
+			return old, nil
+		}
+	}
+	return checkUpdate(c)
+}
+
 func checkUpdate(c Config) (UpdateInfo, error) {
 	info := UpdateInfo{Current: readAppVersion(c)}
 	cand, err := latestRelease(c)
@@ -274,7 +289,7 @@ func freeBytes(dir string) (uint64, error) {
 }
 
 func download(url, dest string, wantSize int64, wantSHA string) error {
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client := &http.Client{Timeout: 10 * time.Minute, CheckRedirect: httpsOnly}
 	req, _ := http.NewRequest("GET", url, nil)
 	req.Header.Set("User-Agent", "KindleForge-KFPM")
 	resp, err := client.Do(req)

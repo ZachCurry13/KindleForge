@@ -311,7 +311,7 @@ func parseConfig(data []byte) (ReposFile, error) {
 func loadCatalogDefinition(c Config, online bool) ReposFile {
 	cp := c.path("cache", "config.json")
 	if online && c.ConfigURL != "" {
-		client := &http.Client{Timeout: 20 * time.Second}
+		client := &http.Client{Timeout: 20 * time.Second, CheckRedirect: httpsOnly}
 		resp, err := client.Get(c.ConfigURL)
 		if err == nil {
 			data, rerr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -330,6 +330,7 @@ func loadCatalogDefinition(c Config, online bool) ReposFile {
 			}
 		} else {
 			logf("remote catalog config fetch failed: %v", err)
+			noteNetErr(err)
 		}
 	}
 	if data, err := os.ReadFile(cp); err == nil {
@@ -360,6 +361,7 @@ func loadUserFile(c Config) ReposFile {
 	var rf ReposFile
 	if err := json.Unmarshal(data, &rf); err != nil {
 		logf("repos.json is invalid (%v); ignoring it", err)
+		appendLog(c, "repos.json is damaged and was ignored: fix or rename it")
 		return ReposFile{}
 	}
 	seed := builtinConfig()

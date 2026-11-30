@@ -25,6 +25,12 @@ fi
 
 [ -e "$OTHER" ] && rm -f "$OTHER"
 
+# Never remove the installed app unless there is a copy to put in its place.
+if [ ! -d "$SOURCE_DIR" ]; then
+    echo "KindleForge: $SOURCE_DIR is missing, leaving the installed app as it is."
+    exit 1
+fi
+
 if [ ! -d "$SOURCE_DIR/binaries" ] && [ -d "$TARGET_DIR/binaries" ]; then
     mv "$TARGET_DIR/binaries" /tmp/binaries_backup
 fi
