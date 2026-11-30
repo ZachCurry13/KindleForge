@@ -20,6 +20,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -328,6 +329,7 @@ func runHook(c Config, dir, script string, verbose bool) error {
 	cmd := exec.CommandContext(ctx, "/bin/sh", script)
 	cmd.Dir = dir
 	cmd.Env = hookEnv(c, dir)
+	cmd.WaitDelay = 5 * time.Second // a background program left running must not hold the install
 	var w io.Writer = &logWriter{c: c}
 	if verbose {
 		w = io.MultiWriter(w, os.Stdout)
@@ -335,6 +337,9 @@ func runHook(c Config, dir, script string, verbose bool) error {
 	cmd.Stdout, cmd.Stderr = w, w
 	appendLog(c, "$ sh "+script+"  (in "+dir+")")
 	err := cmd.Run()
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = nil // the script itself succeeded; only a leftover background program held the pipe
+	}
 	if ctx.Err() == context.DeadlineExceeded {
 		return fmt.Errorf("%s timed out after %s", script, kpkgHookTimeout)
 	}

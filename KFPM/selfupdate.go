@@ -465,6 +465,14 @@ func syncLauncherCopy(c Config) {
 	if st, err := os.Lstat(src); err != nil || !st.IsDir() {
 		return // no source copy (e.g. it was deleted): nothing to overwrite the update
 	}
+	// Stage the whole copy first: a failure (disk full) must leave the old copy
+	// untouched, because the launcher re-installs whatever is in there.
+	stage := filepath.Join(filepath.Dir(src), ".KindleForge.new")
+	_ = os.RemoveAll(stage)
+	defer os.RemoveAll(stage)
+	if err := os.MkdirAll(stage, 0o755); err != nil {
+		return
+	}
 	ents, err := os.ReadDir(c.AppDir)
 	if err != nil {
 		return
@@ -473,9 +481,18 @@ func syncLauncherCopy(c Config) {
 		if e.Name() == "binaries" {
 			continue
 		}
+		if err := copyTree(filepath.Join(c.AppDir, e.Name()), filepath.Join(stage, e.Name())); err != nil {
+			appendLog(c, "could not refresh the launcher copy: "+err.Error())
+			return
+		}
+	}
+	for _, e := range ents {
+		if e.Name() == "binaries" {
+			continue
+		}
 		dst := filepath.Join(src, e.Name())
 		_ = os.RemoveAll(dst)
-		if err := copyTree(filepath.Join(c.AppDir, e.Name()), dst); err != nil {
+		if err := os.Rename(filepath.Join(stage, e.Name()), dst); err != nil {
 			appendLog(c, "could not refresh the launcher copy: "+err.Error())
 			return
 		}

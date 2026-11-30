@@ -27,7 +27,15 @@ import (
 const maxLauncherSize = 256 << 10
 
 func launchLineRe(id string) *regexp.Regexp {
-	return regexp.MustCompile(`(?m)^([ \t]*)(?:/var/local/kmc/bin/)?kpm[ \t]+launch[ \t]+` + regexp.QuoteMeta(id) + `\b(.*)$`)
+	return regexp.MustCompile(`(?m)^([ \t]*)(?:/var/local/kmc/bin/)?kpm[ \t]+launch[ \t]+` + regexp.QuoteMeta(id) + `(?:[ \t]+(.*))?$`)
+}
+
+// restOfLine puts back the arguments after the id (with their separating space).
+func restOfLine(rest string) string {
+	if rest == "" {
+		return ""
+	}
+	return " " + rest
 }
 
 func shellQuote(s string) string {
@@ -74,7 +82,7 @@ func fixLaunchers(c Config) int {
 			re := launchLineRe(id)
 			next := re.ReplaceAllStringFunc(text, func(line string) string {
 				m := re.FindStringSubmatch(line)
-				return m[1] + shellQuote(c.SelfPath) + " -L " + id + m[2]
+				return m[1] + shellQuote(c.SelfPath) + " -L " + id + restOfLine(m[2])
 			})
 			if next != text {
 				text, changed = next, true

@@ -402,3 +402,23 @@ func TestApplyUpdateWithoutLauncherCopy(t *testing.T) {
 		t.Error("must not create documents/KindleForge")
 	}
 }
+
+// If staging the new launcher copy fails, the old copy must stay as it was.
+func TestLauncherCopyUntouchedWhenStagingFails(t *testing.T) {
+	c := testEnv(t, "5.0.0-alpha.2", nil)
+	c.UserRoot = t.TempDir()
+	src := filepath.Join(c.UserRoot, "documents", "KindleForge")
+	os.MkdirAll(src, 0o755)
+	os.WriteFile(filepath.Join(src, "index.html"), []byte("old"), 0o644)
+	os.WriteFile(filepath.Join(c.AppDir, "secret"), []byte("x"), 0o000) // unreadable: the copy fails
+	if os.Geteuid() == 0 {
+		t.Skip("root can read anything")
+	}
+	syncLauncherCopy(c)
+	if read(t, filepath.Join(src, "index.html")) != "old" {
+		t.Error("old launcher copy was damaged by a failed refresh")
+	}
+	if exists_(filepath.Join(c.UserRoot, "documents", ".KindleForge.new")) {
+		t.Error("staging folder left behind")
+	}
+}

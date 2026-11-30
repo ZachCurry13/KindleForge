@@ -208,3 +208,13 @@ func TestInstallThenRefreshRepairsTheLauncher(t *testing.T) {
 		t.Errorf("not repaired:\n%s", got)
 	}
 }
+
+func TestFixLauncherLeavesLongerIDsAlone(t *testing.T) {
+	c := launchConfig(t, "kuala", "kuala-x")
+	p := writeDoc(t, c, "x.sh", "#!/bin/sh\nkpm launch kuala-x\nkpm launch kuala --flag\n", 0o755)
+	fixLaunchers(c)
+	want := "#!/bin/sh\n'/var/local/mesquite/KindleForge/binaries/KFPM' -L kuala-x\n'/var/local/mesquite/KindleForge/binaries/KFPM' -L kuala --flag\n"
+	if got := read(t, p); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

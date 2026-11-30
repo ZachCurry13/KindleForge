@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 type tarEntry struct {
@@ -475,4 +476,43 @@ func TestKpkgChecksumPin(t *testing.T) {
 			t.Error("a malformed pin must not count")
 		}
 	})
+}
+
+// Package ids end up inside a shell command typed by the page, so an id with
+// shell characters must never reach the catalog (KindleModding KPM backend).
+func TestCatalogDropsUnsafePackageIDs(t *testing.T) {
+	root := t.TempDir()
+	c := Config{DataDir: filepath.Join(root, "data"), PkgDir: filepath.Join(root, "pkgs"), DBPath: filepath.Join(root, "none.db"), Platform: "kindlehf", Backend: BackendModding}
+	r := Repo{ID: "evil", URL: "https://example.invalid/m.json"}
+	art := `[{"url":"p.kpkg","version":[1,0,0],"supported_platforms":["kindlehf"]}]`
+	manifest := `{"manifest_version":2,"id":"evil","name":"Evil","packages":{` +
+		`"good":{"name":"Good","artifacts":` + art + `},` +
+		`"x; rm -rf /mnt/us":{"name":"Bad","artifacts":` + art + `}}}`
+	os.MkdirAll(filepath.Join(c.DataDir, "cache"), 0o755)
+	if err := os.WriteFile(cachePath(c, r), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cat := buildCatalog(c, ReposFile{Repos: []Repo{r}}, false)
+	if len(cat.Packages) != 1 || cat.Packages[0].ID != "good" {
+		t.Fatalf("catalog should hold only the safe id: %+v", cat.Packages)
+	}
+}
+
+// A background program started by a hook keeps the output pipe open; the hook
+// must still return.
+func TestHookWithBackgroundProgramReturns(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "install.sh"), []byte("sleep 20 &\necho started\n"), 0o755)
+	c := Config{DataDir: filepath.Join(dir, "data"), Platform: "kindlehf"}
+	os.MkdirAll(c.DataDir, 0o755)
+	done := make(chan error, 1)
+	go func() { done <- runHook(c, dir, "install.sh", false) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(15 * time.Second):
+		t.Fatal("runHook hung on a background program")
+	}
 }

@@ -204,7 +204,7 @@ func buildCatalog(c Config, rf ReposFile, online bool) Catalog {
 		sort.Strings(ids)
 
 		for _, id := range ids {
-			if seen[id] {
+			if seen[id] || !pkgOK(id) { // ids reach a shell command on the page
 				continue
 			}
 			seen[id] = true
@@ -244,7 +244,7 @@ func buildCatalog(c Config, rf ReposFile, online bool) Catalog {
 	// Packages installed locally / from repos we no longer know about.
 	var extra []string
 	for id := range installed {
-		if !seen[id] {
+		if !seen[id] && pkgOK(id) {
 			extra = append(extra, id)
 		}
 	}
