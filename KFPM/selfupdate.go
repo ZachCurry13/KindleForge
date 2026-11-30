@@ -453,7 +453,33 @@ func applyUpdate(c Config) error {
 		return err
 	}
 	writeLocalVersion(c)
+	syncLauncherCopy(c)
 	return nil
+}
+
+// syncLauncherCopy refreshes documents/KindleForge (minus binaries). The
+// launcher script wipes the installed app and re-copies that folder on every
+// start, so without this the old version came back after each update.
+func syncLauncherCopy(c Config) {
+	src := filepath.Join(c.UserRoot, "documents", "KindleForge")
+	if st, err := os.Lstat(src); err != nil || !st.IsDir() {
+		return // no source copy (e.g. it was deleted): nothing to overwrite the update
+	}
+	ents, err := os.ReadDir(c.AppDir)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		if e.Name() == "binaries" {
+			continue
+		}
+		dst := filepath.Join(src, e.Name())
+		_ = os.RemoveAll(dst)
+		if err := copyTree(filepath.Join(c.AppDir, e.Name()), dst); err != nil {
+			appendLog(c, "could not refresh the launcher copy: "+err.Error())
+			return
+		}
+	}
 }
 
 // sortedReleaseTags is a small helper for tests and diagnostics.

@@ -365,3 +365,40 @@ func readJSON(t *testing.T, path string, v any) {
 		t.Fatal(err)
 	}
 }
+
+// The launcher re-copies documents/KindleForge over the app on every start, so
+// an update must refresh that copy too or the old version returns.
+func TestApplyUpdateRefreshesLauncherCopy(t *testing.T) {
+	srv := fakeGitHub(t, "v5.0.0-alpha.2", makeZip(t, goodApp("5.0.0-alpha.2")), "auto")
+	c := testEnv(t, "5.0.0-alpha.1", srv)
+	c.UserRoot = t.TempDir()
+	src := filepath.Join(c.UserRoot, "documents", "KindleForge")
+	os.MkdirAll(filepath.Join(src, "binaries"), 0o755)
+	os.WriteFile(filepath.Join(src, "index.html"), []byte("<html>old</html>"), 0o644)
+	os.WriteFile(filepath.Join(src, "VERSION"), []byte("5.0.0-alpha.1\n"), 0o644)
+	os.WriteFile(filepath.Join(src, "binaries", "keep"), []byte("x"), 0o644)
+	if err := applyUpdate(c); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(read(t, filepath.Join(src, "VERSION"))); got != "5.0.0-alpha.2" {
+		t.Errorf("launcher copy VERSION=%s", got)
+	}
+	if read(t, filepath.Join(src, "index.html")) != "<html>new</html>" {
+		t.Error("launcher copy index.html not refreshed")
+	}
+	if read(t, filepath.Join(src, "binaries", "keep")) != "x" {
+		t.Error("launcher copy binaries must be left alone")
+	}
+}
+
+func TestApplyUpdateWithoutLauncherCopy(t *testing.T) {
+	srv := fakeGitHub(t, "v5.0.0-alpha.2", makeZip(t, goodApp("5.0.0-alpha.2")), "auto")
+	c := testEnv(t, "5.0.0-alpha.1", srv)
+	c.UserRoot = t.TempDir()
+	if err := applyUpdate(c); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(c.UserRoot, "documents")); err == nil {
+		t.Error("must not create documents/KindleForge")
+	}
+}
