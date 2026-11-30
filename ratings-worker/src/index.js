@@ -14,7 +14,7 @@ const PKG_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const INSTALL_RE = /^[0-9a-f]{32}$/;
 const MAX_BODY = 1024;
 const MAX_PACKAGES = 500;        // stops junk ids from piling up
-const VOTES_PER_HOUR = 40;       // per caller, across all packages
+const VOTES_PER_HOUR = 10;       // per caller, across all packages
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 

@@ -218,3 +218,27 @@ func TestFixLauncherLeavesLongerIDsAlone(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestHookEnvKeepsCallerEnvironment(t *testing.T) {
+	t.Setenv("DISPLAY_TEST_VAR", "kept")
+	t.Setenv("KPM_PLATFORM", "wrong")
+	c := Config{Platform: "kindlehf"}
+	count := map[string]int{}
+	got := map[string]string{}
+	for _, kv := range hookEnv(c, "/pkg") {
+		k, v, _ := strings.Cut(kv, "=")
+		count[k]++
+		got[k] = v
+	}
+	if got["DISPLAY_TEST_VAR"] != "kept" || got["KPM_PLATFORM"] != "kindlehf" || got["KPM_PKG_DIR"] != "/pkg" {
+		t.Errorf("env wrong: %v", got)
+	}
+	for k, n := range count {
+		if n != 1 {
+			t.Errorf("%s appears %d times", k, n)
+		}
+	}
+	if !strings.HasPrefix(got["PATH"], "/usr/local/bin:") {
+		t.Errorf("PATH=%s", got["PATH"])
+	}
+}

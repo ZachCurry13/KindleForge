@@ -10,4 +10,4 @@ database_name = "kindleforge-ratings"
 database_id = "6f12e78a-6b6d-41f3-91fc-4c8306e73139"
 
 [vars]
-MIN_VOTES = "3"
+MIN_VOTES = "5"

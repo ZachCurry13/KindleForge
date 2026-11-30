@@ -306,15 +306,32 @@ func hookEnv(c Config, pkgDir string) []string {
 	if cur := readAppVersion(c); cur != "" {
 		v = parseVersionString(strings.SplitN(cur, "-", 2)[0])
 	}
-	return []string{
-		"PATH=/usr/local/bin:/mnt/us/kpm/packages/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-		"HOME=" + envOr("HOME", "/tmp"),
-		"KPM_PLATFORM=" + c.Platform,
-		fmt.Sprintf("KPM_VERSION_MAJOR=%d", v[0]),
-		fmt.Sprintf("KPM_VERSION_MINOR=%d", v[1]),
-		fmt.Sprintf("KPM_VERSION_PATCH=%d", v[2]),
-		"KPM_PKG_DIR=" + pkgDir,
+	// Like `kpm launch`, keep the caller's environment and add the KPM variables
+	// on top. Duplicates are removed because syscall.Exec does not do it.
+	set := map[string]string{
+		"KPM_PLATFORM":      c.Platform,
+		"KPM_VERSION_MAJOR": strconv.Itoa(v[0]),
+		"KPM_VERSION_MINOR": strconv.Itoa(v[1]),
+		"KPM_VERSION_PATCH": strconv.Itoa(v[2]),
+		"KPM_PKG_DIR":       pkgDir,
+		"PATH":              "/usr/local/bin:/mnt/us/kpm/packages/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 	}
+	if p := os.Getenv("PATH"); p != "" {
+		set["PATH"] += ":" + p
+	}
+	if os.Getenv("HOME") == "" {
+		set["HOME"] = "/tmp"
+	}
+	var env []string
+	for _, kv := range os.Environ() {
+		if _, over := set[strings.SplitN(kv, "=", 2)[0]]; !over {
+			env = append(env, kv)
+		}
+	}
+	for k, val := range set {
+		env = append(env, k+"="+val)
+	}
+	return env
 }
 
 // runHook runs a package hook from inside the package folder. A missing hook

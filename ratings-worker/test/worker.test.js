@@ -73,10 +73,10 @@ test("bad input is rejected", async () => {
   assert.deepEqual((await agg(e)).packages, {});
 });
 
-test("rate limit: 40 votes an hour per caller, others unaffected", async () => {
+test("rate limit: 10 votes an hour per caller, others unaffected", async () => {
   const e = env();
   let last;
-  for (let i = 0; i < 41; i++) {
+  for (let i = 0; i < 11; i++) {
     const inst = i.toString(16).padStart(32, "0");
     last = await worker.fetch(post({ pkg: "hello", install: inst, stars: 5 }, "9.9.9.9"), e);
   }
@@ -84,7 +84,7 @@ test("rate limit: 40 votes an hour per caller, others unaffected", async () => {
   assert.equal(last.headers.get("retry-after"), "3600");
   const other = await worker.fetch(post({ pkg: "hello", install: INSTALL_A, stars: 5 }, "8.8.8.8"), e);
   assert.equal(other.status, 200);
-  assert.equal((await agg(e)).packages.hello.count, 41); // the 41st was refused
+  assert.equal((await agg(e)).packages.hello.count, 11); // the 11th was refused
 });
 
 test("no address is stored anywhere", async () => {

@@ -34,8 +34,8 @@ curl https://kindleforge-ratings.kindleforge-ratings.workers.dev/aggregate     #
 
 ## Abuse and moderation
 - One vote per package per install id; re-voting changes it.
-- 40 votes per hour per caller; at most 500 distinct package ids (or set `PKG_ALLOW` to a comma list to allow only real ones).
-- A package shows an average only once it has `MIN_VOTES` (default 3) votes.
+- 10 votes per hour per caller; at most 500 distinct package ids (or set `PKG_ALLOW` to a comma list to allow only real ones).
+- A package shows an average only once it has `MIN_VOTES` (5 in wrangler.toml, 3 if unset) votes.
 - Install ids are free to create, so a determined person can stuff votes. Remove a package's votes with
   `curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://<worker>/admin/pkg/<id>`.
 

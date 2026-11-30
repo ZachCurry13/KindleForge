@@ -11,7 +11,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -497,15 +496,4 @@ func syncLauncherCopy(c Config) {
 			return
 		}
 	}
-}
-
-// sortedReleaseTags is a small helper for tests and diagnostics.
-func sortedVersions(vs []string) []string {
-	out := append([]string(nil), vs...)
-	sort.Slice(out, func(i, j int) bool {
-		a, _ := parseSemver(out[i])
-		b, _ := parseSemver(out[j])
-		return a.cmp(b) < 0
-	})
-	return out
 }
