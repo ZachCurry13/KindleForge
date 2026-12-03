@@ -62,13 +62,14 @@ KFPM `-R <id> <1-5>` records the vote in `.KFPM/my-ratings.json`, POSTs `{pkg,in
 ## Updates
 - Catalog definition: `catalog/config.json` in the GitHub repo (repos + categories). KFPM fetches it on Refresh (`-s`), caches it in `cache/config.json`, falls back to built-ins. User `repos.json` merges on top. Code: `config.go`.
 - App self-update (`selfupdate.go`): `-c` checks GitHub releases (pre-releases included), `-A` downloads the zip, requires GitHub's `sha256:` digest, extracts only `KindleForge/` (zip-slip/symlink/size checks), validates `VERSION == tag`, swaps `<app>` <-> `<app>.new` with rollback. Version comes from `KindleForge/KindleForge/VERSION`. Launcher is never updated in-app.
+- Automatic updates: opt-in flag file `.KFPM/auto-update`, switched by `kfpm -auto on|off` (status prop `autoUpdateStatus`), carried to the page as `auto` in update.json; the page (`maybeAutoUpdate`) runs `-A` at most once per open, checking at most every 6 h (`autoCheckDue`).
 - Releasing: bump VERSION, run `scripts/release.sh`, then `gh release create v<VERSION> dist/*.zip --prerelease`. The tag, VERSION and zip must agree or the updater refuses it.
 - Tests: `cd KFPM && go test ./...` (fake GitHub server end-to-end).
 
 ## Build / test
 - Build: see README. Always `CGO_ENABLED=0`.
 - Desktop test: env vars `KFPM_DATA_DIR`, `KFPM_KPM`, `KFPM_DB`, `KFPM_PKG_DIR`, `KFPM_PLATFORM`; frontend uses `./dev/` data when not on file://.
-- UI rules: black on white only, no transitions/animations, paginated (PAGE_SIZE=3), ES5, no scrolling lists.
+- UI rules: black on white only, no transitions/animations, paginated (page size measured by `recomputePageSize`), ES5, no scrolling lists.
 
 ## Not yet verified on hardware
 self-update swap on a real device (only tested on desktop temp dirs), gingr backend against the real gingrspacecadet/kpm (only tested with a fake script), iframe file:// catalog read (incl. `?t=` cache-buster), real `kpm list-repo` output format, page size on-device, HTTPS CA certs for Go.

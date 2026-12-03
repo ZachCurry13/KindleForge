@@ -84,7 +84,8 @@ function update() {
           { "id": "KFORGE_CHECKUPDATE", "state": "enabled", "handling": "notifyApp", "label": "Check for KindleForge Update", "position": 2 },
           { "id": "KFORGE_CLEANUP", "state": "enabled", "handling": "notifyApp", "label": "Clean Up Kindle", "position": 3 },
           { "id": "KFORGE_SUGGEST", "state": "enabled", "handling": "notifyApp", "label": "Suggest an App", "position": 4 },
-          { "id": "KFORGE_SOURCES", "state": "enabled", "handling": "notifyApp", "label": "Sources and Repositories", "position": 5 }
+          { "id": "KFORGE_SOURCES", "state": "enabled", "handling": "notifyApp", "label": "Sources and Repositories", "position": 5 },
+          { "id": "KFORGE_AUTOUPDATE", "state": "enabled", "handling": "notifyApp", "label": "Automatic KindleForge Updates On/Off", "position": 6 }
         ],
         "selectionMode": "none",
         "closeOnUse": true
@@ -132,6 +133,7 @@ window.kindle.appmgr.ongo = function() {
     else if (id === "KFORGE_CLEANUP") startCleanup("scan", "Scanning your Kindle");
     else if (id === "KFORGE_SUGGEST") showSuggest();
     else if (id === "KFORGE_SOURCES") { sourcesPage = 0; confirmSource = ""; showSources(); }
+    else if (id === "KFORGE_AUTOUPDATE") toggleAutoUpdate();
   });
 };
 
@@ -223,7 +225,7 @@ function setBusy(op) {
 
 var PAST = { install: "Installed", update: "Updated", uninstall: "Uninstalled", upgrade: "Updated all packages" };
 var ING = { install: "Installing", update: "Updating", uninstall: "Uninstalling", upgrade: "Updating all packages", sync: "Refreshing package list",
-            appupdate: "Updating KindleForge", check: "Checking for KindleForge updates" };
+            appupdate: "Updating KindleForge", check: "Checking for KindleForge updates", auto: "Changing automatic updates" };
 var FLAG = { install: "-i", update: "-u", uninstall: "-r" };
 
 function startPackageOp(kind, pkg) {
@@ -252,6 +254,46 @@ function startAppUpdate() {
   setBusy({ kind: "appupdate", id: "", name: "" });
   renderAll();
   sendKFPM("-A");
+}
+
+// ---- automatic updates (opt-in) -------------------------------------------
+// Off unless the user switches it on. When on, a newer verified release is
+// installed when the app opens (at most one try per open).
+var AUTO_CHECK_MS = 6 * 3600 * 1000; // look for a new release this often
+var autoTried = false;
+
+function toggleAutoUpdate() {
+  if (busy) { notice = "Another operation is in progress..."; renderBanner(); return; }
+  var on = !(updateInfo && updateInfo.auto);
+  lastFailure = null;
+  notice = "";
+  setBusy({ kind: "auto", id: "", name: "" });
+  renderAll();
+  sendKFPM("-auto " + (on ? "on" : "off"));
+}
+
+function onAutoResult(eventType, data) {
+  if (!busy || busy.kind !== "auto") return;
+  var s = typeof data === "string" ? data : "";
+  setBusy(null);
+  if (s.indexOf("failure") !== -1) { notice = "Could not change automatic updates."; lastFailure = { text: notice }; renderAll(); return; }
+  notice = s.indexOf("on") !== -1 ? "Automatic updates are on: new KindleForge versions install when you open the app." : "Automatic updates are off.";
+  loadUpdateInfo(function() { renderAll(); maybeAutoUpdate(); });
+}
+
+// autoCheckDue: automatic updates are on but nobody has looked for a release lately.
+function autoCheckDue() {
+  if (!updateInfo || !updateInfo.auto) return false;
+  var age = ageMs(updateInfo.checkedAt);
+  return age === null || age > AUTO_CHECK_MS;
+}
+
+function maybeAutoUpdate() {
+  if (autoTried || busy || !updateInfo || !updateInfo.auto || !updateInfo.available) return;
+  autoTried = true;
+  startAppUpdate();
+  notice = "Installing KindleForge " + updateInfo.latest + " automatically...";
+  renderBanner();
 }
 
 function startCheck() {
@@ -385,7 +427,7 @@ function onSyncResult(eventType, data) {
   setBusy(null);
   if (success) { notice = "Package list updated."; lastFailure = null; }
   else { notice = "Could not reach the repositories. Showing the saved list."; lastFailure = { text: notice }; }
-  loadCatalog(function() { loadUpdateInfo(function() { renderAll(); }); });
+  loadCatalog(function() { loadUpdateInfo(function() { renderAll(); maybeAutoUpdate(); }); });
 }
 
 function onAppUpdateResult(eventType, data) {
@@ -417,7 +459,7 @@ function onCheckResult(eventType, data) {
   }
   notice = s.indexOf("available") !== -1 ? "A KindleForge update is available." : "KindleForge is up to date.";
   lastFailure = null;
-  loadUpdateInfo(function() { renderAll(); });
+  loadUpdateInfo(function() { renderAll(); maybeAutoUpdate(); });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1296,6 +1338,7 @@ document.addEventListener("DOMContentLoaded", function() {
   k.messaging.receiveMessage("cleanupStatus", onCleanupResult);
   k.messaging.receiveMessage("rateStatus", onRateResult);
   k.messaging.receiveMessage("sourcesStatus", onSourcesResult);
+  k.messaging.receiveMessage("autoUpdateStatus", onAutoResult);
 
   sendKFPM("-abi");
 
@@ -1304,6 +1347,11 @@ document.addEventListener("DOMContentLoaded", function() {
   loadUpdateInfo(function() { renderAll(); }); // installed version + any pending update
   loadCatalog(function(parsed) {
     renderAll();
-    if (shouldAutoSync()) startSync(); // first run, or the list has gone stale
+    loadUpdateInfo(function() { // read again: the two files load in parallel and this decision needs both
+      renderAll();
+      if (shouldAutoSync()) startSync(); // first run, or the list has gone stale
+      else if (autoCheckDue()) startCheck(); // automatic updates on: look for a release
+      else maybeAutoUpdate();
+    });
   });
 });

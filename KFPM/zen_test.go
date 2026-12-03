@@ -123,6 +123,8 @@ func zenConfig(t *testing.T, zf *zenFixture, withKOReader bool) (Config, ReposFi
 	if withKOReader {
 		os.MkdirAll(filepath.Join(c.UserRoot, "koreader", "plugins"), 0o755)
 	}
+	// tests never touch the live network: point the gingr mirror list at the fake server too
+	os.WriteFile(c.GingrMirror, []byte(zf.URL+"/packages.list\n"), 0o644)
 	rf := ReposFile{Repos: []Repo{{ID: "ZenRepo", URL: zf.URL + "/repo/manifest.json", Format: "zen"}}}
 	return c, rf
 }

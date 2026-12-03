@@ -181,6 +181,24 @@ func main() {
 		fmt.Printf("[KFPM] KindleForge updated to %s\n", readAppVersion(cfg))
 		setStatus("appUpdateStatus", "success")
 
+	case "-auto":
+		on := len(args) > 1 && args[1] == "on"
+		if len(args) < 2 || (args[1] != "on" && args[1] != "off") {
+			fmt.Println("[KFPM] -auto needs on or off")
+			os.Exit(2)
+		}
+		if err := setAutoUpdate(cfg, on); err != nil {
+			fmt.Printf("[KFPM] Could not change automatic updates: %v\n", err)
+			setStatus("autoUpdateStatus", "failure")
+			os.Exit(1)
+		}
+		state := "off"
+		if on {
+			state = "on"
+		}
+		fmt.Println("[KFPM] Automatic updates:", state)
+		setStatus("autoUpdateStatus", state)
+
 	case "-l":
 		listInstalledCmd(cfg)
 
@@ -225,6 +243,7 @@ kfpm -k restore      Cleanup: put everything in the trash back
 kfpm -k empty        Cleanup: permanently delete the trash
 kfpm -c              Check GitHub for a newer KindleForge release
 kfpm -A              Download, verify and install the newer KindleForge release
+kfpm -auto on|off    Let the app install new KindleForge releases by itself (off by default)
 kfpm -l              List installed packages
 kfpm -a              List the catalog (from cache, works offline)
 kfpm -abi            Report device ABI to the frontend

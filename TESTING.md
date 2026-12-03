@@ -28,7 +28,7 @@ Check each section of that file:
 ## 2. UI loads
 - [ ] Launch KindleForge. Footer shows **JS Working!**, **ABI: hf/sf**, and **List: <date>**.
 - [ ] Package cards appear. If you see "No package list yet. Tap Refresh." after a sync succeeded, the **iframe `file://` read failed [unverified]**: that's the top suspect, tell me and I'll switch the read method.
-- [ ] Does it fit? **3 cards + Page Up/Down + footer without scrolling [unverified]**. If it overflows or leaves a big gap, tell me the screen model and I'll change `PAGE_SIZE`.
+- [ ] Does it fit? **The cards + Page Up/Down + footer fill the screen without scrolling [unverified]**. If it overflows or leaves a big gap, send a photo and the screen model.
 - [ ] Look for **ghosting/flashing**: tab taps and page turns should redraw once, cleanly.
 - [ ] Tap targets feel large enough with a finger.
 
@@ -65,6 +65,8 @@ Use a small, harmless package first (e.g. KUALA).
 - [ ] System menu > **Check for KindleForge Update** reports "up to date" or "available".
 - [ ] **Update KindleForge**: banner "Updating KindleForge...", then "Updated... Restarting", the app reloads and the footer shows the new `vX`. **Swap/reload on a real device is [unverified]**; if it hangs, check `/mnt/us/.KFPM/last-log.txt` and that `/var/local/mesquite/KindleForge` still has `index.html` (a `.old` folder next to it means a swap was interrupted).
 - [ ] Disable Wi-Fi and tap Update: expect "update failed. Nothing was changed." and the old version still works.
+- [ ] System menu > **Automatic KindleForge Updates On/Off**: "Automatic updates are on". With an older version installed and a newer release published, close and reopen the app: it installs the new one by itself and reloads. Switch it off again: no more automatic installs.
+- [ ] Close and reopen from the Library after an update: the footer keeps the new version.
 - [ ] Catalog definition: edit `catalog/config.json` on GitHub (e.g. a category), Refresh on the Kindle, footer shows `(github)` and the change appears without an app update.
 
 ## 5k. Where did it go

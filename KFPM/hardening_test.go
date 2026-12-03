@@ -171,3 +171,29 @@ func (f failTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	f.t.Error("GitHub must not be asked again within the hour")
 	return nil, http.ErrHandlerTimeout
 }
+
+func TestAutoUpdateSwitch(t *testing.T) {
+	srv := fakeGitHub(t, "v5.0.0-alpha.2", makeZip(t, goodApp("5.0.0-alpha.2")), "auto")
+	c := testEnv(t, "5.0.0-alpha.1", srv)
+	if info, _ := checkUpdate(c); info.Auto {
+		t.Fatal("automatic updates must be off by default")
+	}
+	if err := setAutoUpdate(c, true); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(t, c.path("update.json")), `"auto": true`) {
+		t.Error("update.json should carry the setting")
+	}
+	if info, _ := checkUpdateIfStale(c); !info.Auto || !info.Available {
+		t.Errorf("got %+v", info)
+	}
+	if err := setAutoUpdate(c, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := setAutoUpdate(c, false); err != nil {
+		t.Error("switching off twice is fine")
+	}
+	if strings.Contains(read(t, c.path("update.json")), `"auto": true`) {
+		t.Error("switched off but update.json still says on")
+	}
+}

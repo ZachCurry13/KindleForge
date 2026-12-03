@@ -50,7 +50,7 @@ func noteNetErr(err error) {
 	}
 }
 
-const defaultGingrListURL = "https://raw.githubusercontent.com/gingrspacecadet/kpm/refs/heads/main/packages.list"
+var defaultGingrListURL = "https://raw.githubusercontent.com/gingrspacecadet/kpm/refs/heads/main/packages.list" // tests blank it
 
 // gingrEnv gives kpm a sane PATH. Run from Utild the PATH can be minimal, and
 // kpm shells out to `kpm -Ql` itself after installing (it crashes if that
@@ -118,7 +118,7 @@ func gingrMirrors(c Config) []string {
 			}
 		}
 	}
-	if len(urls) == 0 {
+	if len(urls) == 0 && defaultGingrListURL != "" {
 		urls = []string{defaultGingrListURL}
 	}
 	return urls

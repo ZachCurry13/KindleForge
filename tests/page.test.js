@@ -19,7 +19,8 @@ function loadPage() {
     createTextNode: node,
   };
   const kindle = { appmgr: {}, chrome: {}, net: { ensureConnection: noop }, messaging: { receiveMessage: noop, sendMessage: noop, sendStringMessage: noop } };
-  const ctx = { document, window: { addEventListener: noop, innerWidth: 758, innerHeight: 1024, kindle }, kindle, console, setTimeout, clearTimeout };
+  const ctx = { document, window: { addEventListener: noop, innerWidth: 758, innerHeight: 1024, kindle }, kindle, console, clearTimeout,
+    setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; } }; // page timers must not keep the test alive
   ctx.window.document = document;
   vm.createContext(ctx);
   const src = fs.readFileSync(path.join(__dirname, "..", "KindleForge", "KindleForge", "script.js"), "utf8");
@@ -76,4 +77,34 @@ test("package ids that could reach a shell are refused by the page", () => {
   assert.equal(p.ID_RE.test("kuala"), true);
   assert.equal(p.ID_RE.test("x; rm -rf /mnt/us"), false);
   assert.equal(p.ID_RE.test("a$(b)"), false);
+});
+
+test("automatic update: only when switched on, newer, idle, and once per open", () => {
+  const p = loadPage();
+  const sent = [];
+  p.sendKFPM = (a) => sent.push(a);
+  p.renderAll = () => {};
+  p.renderBanner = () => {};
+  p.updateInfo = { auto: false, available: true, latest: "9", current: "1", checkedAt: ago(HOUR) };
+  p.maybeAutoUpdate();
+  assert.equal(sent.length, 0, "off: never by itself");
+  p.updateInfo = { auto: true, available: false, latest: "1", current: "1", checkedAt: ago(HOUR) };
+  p.maybeAutoUpdate();
+  assert.equal(sent.length, 0, "nothing newer");
+  p.updateInfo = { auto: true, available: true, latest: "9", current: "1", checkedAt: ago(HOUR) };
+  p.maybeAutoUpdate();
+  assert.deepEqual(sent, ["-A"]);
+  vm.runInContext("busy = null", p);
+  p.maybeAutoUpdate();
+  assert.equal(sent.length, 1, "a failed try is not repeated in the same session");
+});
+
+test("automatic update: look for a release when the last check is old", () => {
+  const p = loadPage();
+  p.updateInfo = { auto: true, checkedAt: ago(7 * HOUR) };
+  assert.equal(p.autoCheckDue(), true);
+  p.updateInfo = { auto: true, checkedAt: ago(1 * HOUR) };
+  assert.equal(p.autoCheckDue(), false);
+  p.updateInfo = { auto: false, checkedAt: ago(70 * HOUR) };
+  assert.equal(p.autoCheckDue(), false, "off: no checks of its own");
 });

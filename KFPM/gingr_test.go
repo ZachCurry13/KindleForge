@@ -187,6 +187,8 @@ func TestGingrCatalog(t *testing.T) {
 
 func TestMirrorsDefault(t *testing.T) {
 	c := gingrEnvConfig(t, "ok") // mirrors.conf does not exist
+	defaultGingrListURL = "https://example.invalid/packages.list" // only read here, never fetched
+	defer func() { defaultGingrListURL = "" }()
 	if m := gingrMirrors(c); len(m) != 1 || !strings.HasPrefix(m[0], "https://") {
 		t.Errorf("default mirror: %v", m)
 	}

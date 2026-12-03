@@ -207,6 +207,7 @@ type UpdateInfo struct {
 	Notes     string `json:"notes"`
 	Size      int64  `json:"size"`
 	CheckedAt string `json:"checkedAt"`
+	Auto      bool   `json:"auto"` // the user switched on automatic updates
 }
 
 func isNewer(latest, current string) bool {
@@ -224,12 +225,32 @@ func isNewer(latest, current string) bool {
 // checkUpdateIfStale is checkUpdate for Refresh: GitHub allows only 60 anonymous
 // requests an hour per address, so a check made in the last 15 minutes is reused.
 // The explicit "Check for update" (-c) always asks.
+// Automatic updates are opt-in: the page installs a newer release by itself
+// only while this file exists. KFPM still verifies every download as usual.
+func autoUpdateOn(c Config) bool {
+	_, err := os.Stat(c.path("auto-update"))
+	return err == nil
+}
+
+func setAutoUpdate(c Config, on bool) error {
+	if on {
+		if err := os.WriteFile(c.path("auto-update"), []byte("on\n"), 0o644); err != nil {
+			return err
+		}
+	} else if err := os.Remove(c.path("auto-update")); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	writeLocalVersion(c) // update.json carries the setting to the page
+	return nil
+}
+
 func checkUpdateIfStale(c Config) (UpdateInfo, error) {
 	var old UpdateInfo
 	if data, err := os.ReadFile(c.path("update.json")); err == nil && json.Unmarshal(data, &old) == nil {
 		if t, err := time.Parse(time.RFC3339, old.CheckedAt); err == nil && time.Since(t) < 15*time.Minute &&
 			old.Latest != "" && old.Current == readAppVersion(c) {
 			old.Available = isNewer(old.Latest, old.Current)
+			old.Auto = autoUpdateOn(c)
 			return old, nil
 		}
 	}
@@ -237,7 +258,7 @@ func checkUpdateIfStale(c Config) (UpdateInfo, error) {
 }
 
 func checkUpdate(c Config) (UpdateInfo, error) {
-	info := UpdateInfo{Current: readAppVersion(c)}
+	info := UpdateInfo{Current: readAppVersion(c), Auto: autoUpdateOn(c)}
 	cand, err := latestRelease(c)
 	if err != nil {
 		return info, err
@@ -273,6 +294,7 @@ func writeLocalVersion(c Config) {
 	} else {
 		info = UpdateInfo{Current: cur}
 	}
+	info.Auto = autoUpdateOn(c)
 	if data, err := json.MarshalIndent(info, "", "  "); err == nil {
 		_ = writeAtomic(p, data)
 	}

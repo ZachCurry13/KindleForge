@@ -101,7 +101,8 @@ The list of repositories and the category tabs come from `catalog/config.json` i
 - When one exists, a black banner appears at the top: **KindleForge X is available**. **What's new** shows the release notes; **Update KindleForge** installs it.
 - The update downloads the release zip, **verifies its SHA-256 checksum against the one GitHub publishes for that file**, checks the package is complete and matches the release version, then swaps the app folder (keeping the old one until the swap succeeds, and restoring it if it fails). The app then reloads itself.
 - It only replaces the app folder. **`KindleForge.sh` (the launcher) is not updated automatically.** If a release note says the launcher changed, copy the new `KindleForge.sh` over USB.
-- Releases from before v5.0.0-alpha.2 have no updater: install alpha.2 or later by hand once, and it can update itself from there.
+- **Older versions need one manual install.** Before v5.0.0-alpha.12, opening KindleForge from the Library put the old version back after every in-app update (the launcher re-copies `documents/KindleForge`). If the footer still shows an older version after updating, use the manual route below once; from then on in-app updates stay.
+- **Automatic updates (off by default):** system menu > **Automatic KindleForge Updates On/Off**. When on, KindleForge looks for a new release at most every 6 hours when you open it and installs it by itself, with the same checks as the button. If an automatic update fails, nothing changes and it tries again the next time you open the app.
 - Manual route (always works): copy the new `KindleForge/` folder and `KindleForge.sh` into `documents/` and run it once.
 
 Your repo list, cached catalog and installed packages are kept: they live in `/mnt/us/.KFPM/` and KPM's own folders, not in the app.
