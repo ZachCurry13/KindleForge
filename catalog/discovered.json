@@ -234,41 +234,8 @@
         "LARK",
         "RAnki"
       ],
-      "stars": 7,
+      "stars": 11,
       "url": "https://raw.githubusercontent.com/KindleTweaks/Repo/main/manifest.json"
-    },
-    {
-      "format": "zen",
-      "id": "mzimandl-koplugins",
-      "known": false,
-      "license": "MIT",
-      "name": "mzimandl KOReader plugins",
-      "packages": 3,
-      "pushed": "2026-11-1\u2026",
-      "repo": "mzimandl/koplugins",
-      "sample": [
-        "Songbook",
-        "Battleships Wi-Fi",
-        "Backgammon Wi-Fi"
-      ],
-      "stars": 0,
-      "url": "https://raw.githubusercontent.com/mzimandl/koplugins/master/manifest.json"
-    },
-    {
-      "format": "zen",
-      "id": "saterz-zenpm-repo",
-      "known": false,
-      "license": "none",
-      "name": "Saterz's Repository",
-      "packages": 2,
-      "pushed": "2026-10-2\u2026",
-      "repo": "Saterz/zenpm-repo",
-      "sample": [
-        "Kanisync",
-        "Diffs"
-      ],
-      "stars": 0,
-      "url": "https://raw.githubusercontent.com/Saterz/zenpm-repo/main/manifest.json"
     },
     {
       "format": "kpm",
@@ -277,7 +244,7 @@
       "license": "AGPL-3.0",
       "name": "KOReader Tategumi",
       "packages": 2,
-      "pushed": "2026-11-1\u2026",
+      "pushed": "2026-12-1\u2026",
       "repo": "aminztw/koreader-tategumi-backup",
       "sample": [
         "KOReader Tategumi",
@@ -287,20 +254,36 @@
       "url": "https://raw.githubusercontent.com/aminztw/koreader-tategumi-backup/master/kpm/manifest.json"
     },
     {
-      "format": "zen",
-      "id": "bunkford-whispersync-koplugin",
+      "format": "kpm",
+      "id": "dochoithuvi-ghostguard-kindle",
       "known": false,
-      "license": "none",
-      "name": "bunkford's KOReader plugins",
+      "license": "NOASSERTION",
+      "name": "Do Choi Thu Vi Kindle Tools Repository",
       "packages": 2,
-      "pushed": "2026-09-0\u2026",
-      "repo": "bunkford/whispersync.koplugin",
+      "pushed": "2026-12-1\u2026",
+      "repo": "dochoithuvi/ghostguard-kindle",
       "sample": [
-        "Kindle Whispersync",
-        "Read Aloud Edge voices"
+        "KindleForge",
+        "DCPRO IntentShield"
+      ],
+      "stars": 3,
+      "url": "https://raw.githubusercontent.com/dochoithuvi/ghostguard-kindle/main/manifest.json"
+    },
+    {
+      "format": "kpm",
+      "id": "wasi-master-kpm-repo",
+      "known": false,
+      "license": "MIT",
+      "name": "Wasi Master's Kindle apps",
+      "packages": 2,
+      "pushed": "2026-12-1\u2026",
+      "repo": "wasi-master/kpm-repo",
+      "sample": [
+        "Sleeve",
+        "Inkling"
       ],
       "stars": 0,
-      "url": "https://raw.githubusercontent.com/bunkford/whispersync.koplugin/main/zenpm/manifest.json"
+      "url": "https://raw.githubusercontent.com/wasi-master/kpm-repo/main/manifest.json"
     },
     {
       "format": "kpm",
@@ -316,21 +299,6 @@
       ],
       "stars": 0,
       "url": "https://raw.githubusercontent.com/Heinrich-XIAO/ktex-kpm/main/manifest.json"
-    },
-    {
-      "format": "zen",
-      "id": "jdsnyke-koreader-metadata-scraper",
-      "known": false,
-      "license": "none",
-      "name": "JDsnyke KOReader Plugins",
-      "packages": 1,
-      "pushed": "2026-09-0\u2026",
-      "repo": "JDsnyke/koreader-metadata-scraper",
-      "sample": [
-        "Metadata Scraper"
-      ],
-      "stars": 1,
-      "url": "https://raw.githubusercontent.com/JDsnyke/koreader-metadata-scraper/main/manifest.json"
     },
     {
       "format": "kpm",
@@ -359,38 +327,8 @@
       "sample": [
         "Dropbear SSH"
       ],
-      "stars": 8,
+      "stars": 9,
       "url": "https://raw.githubusercontent.com/akshaylahudkar/dropbear-ssh/main/manifest.json"
-    },
-    {
-      "format": "zen",
-      "id": "denmaier-netbird-koplugin",
-      "known": false,
-      "license": "MIT",
-      "name": "NetBird for KOReader",
-      "packages": 1,
-      "pushed": "2026-11-1\u2026",
-      "repo": "denMaier/netbird.koplugin",
-      "sample": [
-        "NetBird VPN"
-      ],
-      "stars": 1,
-      "url": "https://raw.githubusercontent.com/denMaier/netbird.koplugin/main/manifest.json"
-    },
-    {
-      "format": "kpm",
-      "id": "dochoithuvi-ghostguard-kindle",
-      "known": false,
-      "license": "NOASSERTION",
-      "name": "Do Choi Thu Vi GhostGuard Repository",
-      "packages": 1,
-      "pushed": "2026-10-1\u2026",
-      "repo": "dochoithuvi/ghostguard-kindle",
-      "sample": [
-        "DCPRO GhostGuard"
-      ],
-      "stars": 2,
-      "url": "https://raw.githubusercontent.com/dochoithuvi/ghostguard-kindle/main/manifest.json"
     },
     {
       "format": "kpm",
@@ -407,6 +345,5 @@
       "stars": 0,
       "url": "https://raw.githubusercontent.com/michalkulik/kpm-koreader/main/manifest.json"
     }
-  ],
-  "repositoriesStale": true
+  ]
 }
